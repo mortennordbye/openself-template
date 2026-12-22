@@ -43,7 +43,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'new-recipient') }}
         run: |
-          added=$(git -C home diff "$BASE" HEAD -- .openself/recipients | grep '^+age1' || true)
+          # The files themselves, not git diff: a .gitattributes in the pull request can hide a file from it.
+          keys() { git -C home show "$1:.openself/recipients" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v -e '^#' -e '^$' | sort -u; }
+          added=$(comm -13 <(keys "$BASE") <(keys HEAD))
           if [ -n "$added" ]; then
             echo "$added" | cut -c1-40
             if [ "$APPROVED" = "true" ]; then echo "approved with the label new-recipient"; exit 0; fi
