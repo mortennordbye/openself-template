@@ -1,12 +1,13 @@
 # The same guard as the local git hooks, run on GitHub. With main locked by a ruleset that requires
 # this check, nothing reaches main unless it passes; on other branches a bad push turns red and
-# GitHub emails you. The tools always come from main, so a pull request cannot change what checks
-# it, and nothing from the pull request is ever run.
+# GitHub emails you. The tools come from main, and nothing from the pull request is ever run. Not
+# pull_request_target: GitHub blocks that event in public repositories. So a pull request can
+# change this file: read any change to it before you merge.
 name: guard
 
 on:
   push:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
@@ -26,7 +27,7 @@ jobs:
       - name: The commits to check
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           path: home
           persist-credentials: false
@@ -38,7 +39,7 @@ jobs:
       - name: No recipient added without you knowing
         # A new key in .openself/recipients can read every push after it. If it is yours (a new
         # machine), add the label new-recipient to the pull request. If not, remove it.
-        if: github.event_name == 'pull_request_target'
+        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'new-recipient') }}
